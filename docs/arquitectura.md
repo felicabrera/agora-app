@@ -60,3 +60,15 @@ de alcance de la carpeta del proyecto.
    ninguna credencial de tienda tiene que estar en GitHub para revisar código.
    La publicación en App Store y Google Play va en workflows propios, con
    entornos protegidos, cuando existan las cuentas.
+6. **El repositorio queda en formato SHA-256 (decisión de Felipe Cabrera,
+   22/12/2026).** GitHub creó el repositorio con objetos SHA-256, que está en
+   vista previa pública desde el 03/12/2026 y no se puede cambiar después de
+   crear el repositorio. Antes de decidir se verificó en este repositorio que
+   funcionan el checkout de GitHub Actions, CodeQL, Trivy, zizmor, Scorecard,
+   la revisión de dependencias y Dependabot. Los scripts del repositorio aceptan
+   identificadores de commit SHA-1 y SHA-256. Riesgo aceptado: GitHub no
+   garantiza todavía el soporte de integraciones de terceros (CodeRabbit,
+   herramientas de publicación en las tiendas) ni el de clientes de Git que no
+   sean la línea de comandos; si alguna falla, hay que buscarle una alternativa,
+   porque el formato no se puede volver a SHA-1. Todas las máquinas que trabajen
+   con el repositorio necesitan Git 2.30 o posterior.

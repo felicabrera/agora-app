@@ -21,3 +21,9 @@ request.
   scanning (CodeQL, zizmor, Trivy, OpenSSF Scorecard, dependency review),
   Dependabot, CodeRabbit and the push-triggered release workflow. Initial commit,
   before pull requests existed.
+
+### Changed
+
+- Dependabot moves the parts of `github/codeql-action` together in one pull
+  request, and groups the minor and patch bumps of the other actions
+  ([#4](https://github.com/felicabrera/agora-app/pull/4)).
