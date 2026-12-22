@@ -1,0 +1,100 @@
+name: iOS CI
+
+# Builds the iOS app and its App Clip in the simulator, unsigned, whenever a pull
+# request changes ios/ (or this workflow) and on every push to development and
+# main. Until the Xcode project exists, nothing is built and the workflow passes.
+#
+# No `paths:` filter: a workflow filtered by paths never reports a conclusion on
+# pull requests that do not touch those files, so requiring it as a status check
+# would block those pull requests forever. Instead the changes job decides
+# (.github/scripts/platform-changes.sh), the build job runs on macOS only when
+# needed, and the ios-ci job always reports one conclusion for both. ios-ci is
+# the name to require as a status check.
+#
+# Third-party actions are pinned by commit SHA, with the readable tag as a
+# comment: a tag is a mutable reference and can be repointed at other code.
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+env:
+  # Set when the project has more than one scheme; empty means the first one
+  # that xcodebuild lists.
+  IOS_SCHEME: ""
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.detect.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          # The whole history, so the pull request can be diffed against its base.
+          fetch-depth: 0
+
+      - name: Decide whether to build
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/platform-changes.sh ios .github/workflows/ios-ci.yml .github/scripts/platform-changes.sh
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Build for the simulator, unsigned
+        working-directory: ios
+        run: |
+          workspace="$(find . -name '*.xcworkspace' -not -path '*/*.xcodeproj/*' -not -path './Pods/*' | sort | head -n 1)"
+          project="$(find . -name '*.xcodeproj' -not -path './Pods/*' | sort | head -n 1)"
+          if [ -n "$workspace" ]; then
+            target=(-workspace "$workspace")
+          else
+            target=(-project "$project")
+          fi
+          scheme="$IOS_SCHEME"
+          if [ -z "$scheme" ]; then
+            scheme="$(xcodebuild -list -json "${target[@]}" | jq -r '(.workspace // .project).schemes[0] // empty')"
+          fi
+          if [ -z "$scheme" ]; then
+            echo "::error::No Xcode scheme found; share one or set IOS_SCHEME in this workflow."
+            exit 1
+          fi
+          echo "Building ${target[*]} scheme $scheme."
+          xcodebuild "${target[@]}" -scheme "$scheme" \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+  ios-ci:
+    needs: [changes, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "changes: $CHANGES, build: $BUILD"
+          [ "$CHANGES" = success ] || exit 1
+          case "$BUILD" in
+            success | skipped) ;;
+            *) exit 1 ;;
+          esac

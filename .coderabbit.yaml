@@ -1,0 +1,56 @@
+language: "en"
+early_access: false
+reviews:
+  profile: "assertive"
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # Review is opt-out, never opt-in. A PR with no label still gets reviewed.
+    labels:
+      - "!skip-review"
+    # Dependabot PRs are already covered by Dependabot itself, CodeQL and CI.
+    ignore_usernames:
+      - "dependabot[bot]"
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+    # Do not re-run a full review on every push: the free plan allows about one
+    # review per hour. Request a re-review with `@coderabbitai review` when ready.
+    auto_incremental_review: false
+  path_instructions:
+    - path: "ios/**"
+      instructions: >
+        iOS app and App Clip in SwiftUI. The app embeds the ÁGORA voting webapp
+        in a WKWebView and adds one native piece: reading the Uruguayan identity
+        card over NFC (Core NFC, NFCTagReaderSession, ISO 7816) through a PACE
+        channel and verifying the card PIN on the chip. Flag the PIN leaving the
+        secure channel to the card (logs, persistence, pasteboard, network,
+        analytics, crash reports, screenshots), PIN buffers kept longer than
+        needed, PIN attempts made without first reading the remaining tries,
+        challenge reuse or a challenge not bound to ÁGORA, a signature accepted
+        without the server verifying it, WKWebView loading origins outside an
+        explicit allow list, JavaScript bridges exposing more than the card
+        flow needs, and App Clip invocation parameters used without validation.
+    - path: "android/**"
+      instructions: >
+        Android app in Kotlin with Jetpack Compose. Same scope as the iOS app:
+        WebView with the ÁGORA voting webapp plus reading the Uruguayan identity
+        card over NFC (IsoDep) with its PIN through a PACE channel. Flag the PIN
+        leaving the secure channel (Logcat, SharedPreferences, files, clipboard,
+        network, crash reports, screenshots without FLAG_SECURE), PIN attempts
+        made without first reading the remaining tries, challenge reuse, a
+        WebView with file access, universal access from file URLs or
+        addJavascriptInterface exposed to untrusted origins, exported components
+        that do not need to be exported, and cleartext traffic.
+    - path: ".github/**"
+      instructions: >
+        CI/CD and governance configuration. Flag workflow permissions broader
+        than necessary, mutable references to third-party actions (floating
+        tags or `@master` instead of a pinned SHA), any exposure of secrets in
+        logs or in workflows that run on fork pull requests, and signing
+        material or store credentials handled outside protected environments.
+chat:
+  auto_reply: true

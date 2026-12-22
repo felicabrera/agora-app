@@ -1,0 +1,25 @@
+# Dependabot version updates.
+#
+# Security updates are not configured here: they are enabled at repository
+# level (Dependabot alerts plus automated security fixes).
+#
+# Every ecosystem present in the repository is monitored. Today that is only
+# GitHub Actions. The pull request that creates the Xcode project adds a
+# "swift" block for /ios, and the one that creates the Gradle project adds a
+# "gradle" block for /android, in the same change, or the new dependency tree
+# goes unwatched. A block for a folder with no manifest only produces errors.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    # Do not accept a brand new release the moment it is published. A
+    # compromised package is usually caught within days. Security updates are
+    # exempt from cooldown. Only `default-days` is valid for github-actions.
+    cooldown:
+      default-days: 7
+    labels: ["dependencies", "ci"]
+    commit-message:
+      prefix: "chore(ci)"

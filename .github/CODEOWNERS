@@ -1,0 +1,22 @@
+# CODEOWNERS for the ÁGORA app
+#
+# Same owners as felicabrera/agora: the three team members, on equal terms
+# across the whole repository. If the `protect-def-branches` ruleset enables
+# `require_code_owner_review`, a PR author cannot approve their own PR, so
+# having all three as owners guarantees there are always two possible reviewers.
+#
+# The paths below do not restrict ownership. They mark where the impact of a
+# mistake is highest and review needs to be stricter.
+
+# Default owners for the whole repository.
+*                       @felicabrera @Stefano936 @Luciavazquez01
+
+# --- High risk areas ------------------------------------------------------
+# Native code that reads the identity card over NFC and handles its PIN.
+/ios/                   @felicabrera @Stefano936 @Luciavazquez01
+/android/               @felicabrera @Stefano936 @Luciavazquez01
+
+# Security, CI/CD and repository governance configuration.
+/.github/               @felicabrera @Stefano936 @Luciavazquez01
+/SECURITY.md            @felicabrera @Stefano936 @Luciavazquez01
+/.coderabbit.yaml       @felicabrera @Stefano936 @Luciavazquez01

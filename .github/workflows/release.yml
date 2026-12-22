@@ -1,0 +1,44 @@
+name: Release
+
+# Tags each release and publishes its GitHub Release on push to main, so nobody
+# has to run anything by hand. The logic is in .github/scripts/release.sh, which
+# follows the same rules as the release script of felicabrera/agora.
+#
+# The version is the one in VERSION on the pushed commit, with that version's
+# section of CHANGELOG.md as notes. VERSION 0.0.0 means nothing is released yet.
+# A promotion without a bump does nothing. development has no releases.
+#
+# Store builds (App Store, Google Play) are not published from here; they get
+# their own workflows per platform when the accounts exist.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Two releases never race for the same tag, and a pending run waits its turn
+# instead of being replaced by a newer push.
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      # Creating a tag and a release.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tag and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          PUSHED_COMMIT: ${{ github.sha }}
+        run: bash .github/scripts/release.sh

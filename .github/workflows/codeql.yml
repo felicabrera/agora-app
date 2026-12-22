@@ -1,0 +1,82 @@
+name: CodeQL
+
+# CodeQL code scanning for the workflows (actions), the iOS app (swift) and the
+# Android app (java-kotlin).
+#
+# Every language job always runs and always reports a conclusion, so all three
+# are safe to require as status checks. Swift and Kotlin are only analysed once
+# their code exists: until then the job reports success without analysing,
+# because CodeQL fails on a language with no source. Swift runs on macOS, which
+# its build needs; the others run on Linux.
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [development, main]
+  schedule:
+    - cron: '26 13 * * 5'
+
+# Read-only by default; the analyze job adds what it needs.
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    permissions:
+      security-events: write
+      packages: read
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: swift
+            build-mode: autobuild
+          - language: java-kotlin
+            build-mode: autobuild
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect source code
+        id: detect
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          case "$LANGUAGE" in
+            actions) found=.github/workflows ;;
+            swift) found="$(find ios -name '*.swift' -print -quit 2> /dev/null || true)" ;;
+            java-kotlin) found="$(find android \( -name '*.kt' -o -name '*.kts' -o -name '*.java' \) -print -quit 2> /dev/null || true)" ;;
+            *) echo "::error::Unknown language $LANGUAGE"; exit 1 ;;
+          esac
+          if [ -n "$found" ]; then
+            echo "has_code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_code=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No $LANGUAGE code yet; the job reports success without analysing."
+          fi
+
+      - name: Java for the Android build
+        if: steps.detect.outputs.has_code == 'true' && matrix.language == 'java-kotlin'
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      - name: Initialize CodeQL
+        if: steps.detect.outputs.has_code == 'true'
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Perform CodeQL Analysis
+        if: steps.detect.outputs.has_code == 'true'
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: "/language:${{ matrix.language }}"

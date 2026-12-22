@@ -1,0 +1,42 @@
+name: Repo checks
+
+# Checks of the repository itself, independent of the platforms:
+#   - changelog: VERSION and CHANGELOG.md agree, so a promotion to main can
+#     always be released (.github/scripts/check-changelog.sh);
+#   - scripts: shellcheck over .github/scripts and the tests of the release
+#     scripts.
+# Both always run and always report a conclusion, so both are safe to require.
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Check VERSION against CHANGELOG.md
+        run: bash .github/scripts/check-changelog.sh
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: shellcheck
+        run: shellcheck .github/scripts/*.sh
+
+      - name: Test the release scripts
+        run: bash .github/scripts/test-scripts.sh

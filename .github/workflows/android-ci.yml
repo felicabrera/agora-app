@@ -1,0 +1,98 @@
+name: Android CI
+
+# Builds, tests and lints the Android app, unsigned, whenever a pull request
+# changes android/ (or this workflow) and on every push to development and main.
+# Until android/gradlew exists, nothing is built and the workflow passes.
+#
+# No `paths:` filter, for the same reason as iOS CI: the changes job decides
+# (.github/scripts/platform-changes.sh) and the android-ci job always reports one
+# conclusion. android-ci is the name to require as a status check.
+#
+# The Gradle wrapper jar is executable code committed to the repository, so the
+# build first checks it against the checksum Gradle publishes for that version.
+# Java comes from the runner image (JAVA_HOME_<version>_X64), which needs no
+# third-party action.
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "17"
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.detect.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          # The whole history, so the pull request can be diffed against its base.
+          fetch-depth: 0
+
+      - name: Decide whether to build
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/platform-changes.sh android .github/workflows/android-ci.yml .github/scripts/platform-changes.sh
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Verify the Gradle wrapper
+        working-directory: android
+        run: |
+          props=gradle/wrapper/gradle-wrapper.properties
+          version="$(sed -n -E 's#^distributionUrl=.*/gradle-([0-9]+(\.[0-9]+)*(-rc-[0-9]+)?)-(bin|all)\.zip$#\1#p' "$props")"
+          if ! [[ $version =~ ^[0-9]+(\.[0-9]+)*(-rc-[0-9]+)?$ ]]; then
+            echo "::error::Could not read the Gradle version from $props."
+            exit 1
+          fi
+          expected="$(curl -fsSL --proto '=https' "https://services.gradle.org/distributions/gradle-${version}-wrapper.jar.sha256")"
+          actual="$(sha256sum gradle/wrapper/gradle-wrapper.jar | cut -d ' ' -f 1)"
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::gradle-wrapper.jar does not match the official wrapper of Gradle $version."
+            exit 1
+          fi
+          echo "gradle-wrapper.jar is the official wrapper of Gradle $version."
+
+      - name: Build, test and lint
+        working-directory: android
+        run: |
+          java_home_var="JAVA_HOME_${JAVA_VERSION}_X64"
+          export JAVA_HOME="${!java_home_var:?Java $JAVA_VERSION is not on this runner}"
+          ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+
+  android-ci:
+    needs: [changes, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "changes: $CHANGES, build: $BUILD"
+          [ "$CHANGES" = success ] || exit 1
+          case "$BUILD" in
+            success | skipped) ;;
+            *) exit 1 ;;
+          esac

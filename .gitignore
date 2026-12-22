@@ -1,0 +1,61 @@
+# macOS
+.DS_Store
+
+# Xcode (ios/)
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
+.swiftpm/
+.build/
+Pods/
+Carthage/Build/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output/
+
+# Gradle and Android Studio (android/)
+.gradle/
+local.properties
+.idea/
+*.iml
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+android/**/build/
+
+# Go core compiled with gomobile, if it lands here
+*.xcframework
+*.aar
+
+# Signing material and store credentials. Nothing that signs a build or opens a
+# store account may be committed, so the patterns are deliberately broad.
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.jks
+*.keystore
+keystore.properties
+*.pem
+*.key
+google-play-*.json
+AuthKey_*.p8
+
+# env file
+.env

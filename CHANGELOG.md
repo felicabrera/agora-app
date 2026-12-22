@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to the ÁGORA app are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+While the version is 0.x, a new feature bumps the minor number and a fix bumps the
+patch number. Version 1.0.0 ships with ÁGORA v1.0 Lite. The first release is 0.1.0.
+
+Each release is the content promoted from `development` to `main`. The version in
+`VERSION` must match the newest release below; `0.0.0` means nothing has been
+released yet. The `changelog` check verifies both. Each entry names its pull
+request.
+
+## [Unreleased]
+
+### Added
+
+- Repository scaffolding: `ios/` and `android/` placeholders, documentation in
+  `docs/`, per-platform CI that builds only when its platform changes, security
+  scanning (CodeQL, zizmor, Trivy, OpenSSF Scorecard, dependency review),
+  Dependabot, CodeRabbit and the push-triggered release workflow. Initial commit,
+  before pull requests existed.
