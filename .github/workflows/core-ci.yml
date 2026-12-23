@@ -103,8 +103,9 @@ jobs:
       - name: Build the iOS xcframework
         working-directory: core
         run: |
-          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
-          PATH="$(go env GOPATH)/bin:$PATH"
+          # Built from the versions pinned in core/go.mod and go.sum.
+          go build -o "$RUNNER_TEMP/bin/" golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+          PATH="$RUNNER_TEMP/bin:$PATH"
           gomobile bind -target=ios,iossimulator -o "$RUNNER_TEMP/Cedula.xcframework" ./cedula
 
       - name: Test the tool against the simulated card on macOS
@@ -130,8 +131,9 @@ jobs:
       - name: Build the Android AAR
         working-directory: core
         run: |
-          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
-          PATH="$(go env GOPATH)/bin:$PATH"
+          # Built from the versions pinned in core/go.mod and go.sum.
+          go build -o "$RUNNER_TEMP/bin/" golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+          PATH="$RUNNER_TEMP/bin:$PATH"
           export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:?The Android NDK is not on this runner}"
           export JAVA_HOME="${JAVA_HOME_17_X64:?Java 17 is not on this runner}"
           gomobile bind -target=android -androidapi 24 -o "$RUNNER_TEMP/cedula.aar" ./cedula
