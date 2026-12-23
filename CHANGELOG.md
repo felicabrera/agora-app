@@ -27,3 +27,10 @@ request.
 - Dependabot moves the parts of `github/codeql-action` together in one pull
   request, and groups the minor and patch bumps of the other actions
   ([#4](https://github.com/felicabrera/agora-app/pull/4)).
+
+### Security
+
+- CodeQL Action updated to 4.39.7 by Dependabot, which fixes GHSA-r4rr-x8p7-qv2x:
+  tokens given to `codeql-action/init` could be exposed through later steps,
+  debug artifacts or the Actions cache
+  ([#5](https://github.com/felicabrera/agora-app/pull/5)).
