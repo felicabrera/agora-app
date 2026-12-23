@@ -27,6 +27,8 @@ request.
 - Dependabot moves the parts of `github/codeql-action` together in one pull
   request, and groups the minor and patch bumps of the other actions
   ([#4](https://github.com/felicabrera/agora-app/pull/4)).
+- Documentation, configuration comments and issue templates revised
+  ([#7](https://github.com/felicabrera/agora-app/pull/7)).
 
 ### Security
 
