@@ -19,8 +19,6 @@ permissions:
 
 env:
   GOLANGCI_LINT_VERSION: v2.12.2
-  GOSEC_VERSION: v2.30.0
-  GOVULNCHECK_VERSION: v1.6.0
 
 jobs:
   changes:
@@ -80,17 +78,11 @@ jobs:
         working-directory: core
         run: go tool cover -func=coverage.out
 
-      - name: gosec (static security analysis)
-        working-directory: core
-        run: |
-          go install "github.com/securego/gosec/v2/cmd/gosec@${GOSEC_VERSION}"
-          "$(go env GOPATH)/bin/gosec" ./...
-
       - name: govulncheck (known vulnerabilities in dependencies)
         working-directory: core
-        run: |
-          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
-          "$(go env GOPATH)/bin/govulncheck" ./...
+        # The version is pinned by core/go.mod and go.sum. gosec runs inside
+        # golangci-lint above (core/.golangci.yml).
+        run: go tool govulncheck ./...
 
   xcframework:
     needs: changes

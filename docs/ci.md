@@ -8,6 +8,7 @@ de terceros están fijadas por SHA de commit, como en felicabrera/agora.
 | Workflow | Check | Qué hace |
 |---|---|---|
 | iOS CI | `ios-ci` | Si existe el proyecto de Xcode y el pull request cambia `ios/`, compila en el simulador sin firmar (macOS) |
+| Core CI | `core-ci` | Si el pull request cambia `core/`, corre las pruebas y el análisis del núcleo en Go y compila con gomobile el xcframework y el AAR, sin firmar |
 | Android CI | `android-ci` | Si existe `android/gradlew` y el pull request cambia `android/`, verifica el wrapper de Gradle y corre `assembleDebug`, `testDebugUnitTest` y `lintDebug` sin firmar |
 | Repo checks | `changelog`, `scripts` | `VERSION` coincide con el CHANGELOG; shellcheck y pruebas de los scripts de release |
 | CodeQL | `Analyze (actions)`, `Analyze (swift)`, `Analyze (java-kotlin)` | Analiza los workflows siempre, y Swift y Kotlin cuando haya código |
