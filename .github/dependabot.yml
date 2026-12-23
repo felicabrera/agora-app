@@ -3,11 +3,9 @@
 # Security updates are not configured here: they are enabled at repository
 # level (Dependabot alerts plus automated security fixes).
 #
-# Every ecosystem present in the repository is monitored. Today that is only
-# GitHub Actions. The pull request that creates the Xcode project adds a
-# "swift" block for /ios, and the one that creates the Gradle project adds a
-# "gradle" block for /android, in the same change, or the new dependency tree
-# goes unwatched. A block for a folder with no manifest only produces errors.
+# Every ecosystem with a manifest in the repository is monitored: an Xcode
+# project takes a "swift" block for /ios and a Gradle project a "gradle" block
+# for /android. A block for a folder with no manifest only produces errors.
 version: 2
 updates:
   - package-ecosystem: "github-actions"

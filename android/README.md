@@ -1,30 +1,26 @@
-# android/
+# ÁGORA para Android
 
-App de Android de ÁGORA, en Kotlin con Jetpack Compose.
+App de Android de ÁGORA, en Kotlin con Jetpack Compose. En desarrollo.
 
-Todavía no hay proyecto de Gradle.
+## Funcionalidad
 
-## Qué va acá
-
-- La app: embebe la webapp de votación y agrega la lectura de la cédula por NFC
-  con el PIN (`IsoDep`, solo el permiso `NFC`).
+- La app embebe la webapp de votación y lee la cédula de identidad por NFC con
+  su PIN (`IsoDep`, solo el permiso `NFC`).
 - Android no tiene equivalente a la App Clip: el votante instala la app o vota
   por la web.
 
-## CI
+## Compilación
 
-El workflow `Android CI` corre cuando un pull request cambia algo en `android/` y
-existe `android/gradlew`. Primero verifica que `gradle-wrapper.jar` sea el
-oficial de Gradle (compara su SHA-256 con el publicado para esa versión), después
-corre `assembleDebug`, `testDebugUnitTest` y `lintDebug` con Java 17, sin firmar.
-Ver [docs/ci.md](../docs/ci.md).
+El workflow `Android CI` corre cuando un pull request cambia algo en `android/`.
+Verifica que `gradle-wrapper.jar` sea el oficial de Gradle (compara su SHA-256
+con el publicado para esa versión) y corre `assembleDebug`, `testDebugUnitTest`
+y `lintDebug` con Java 17, sin firmar. Ver [docs/ci.md](../docs/ci.md).
 
-Al crear el proyecto, agregá `distributionSha256Sum` en
-`gradle/wrapper/gradle-wrapper.properties` para que Gradle también verifique la
-distribución que descarga.
+`gradle/wrapper/gradle-wrapper.properties` declara `distributionSha256Sum`, para
+que Gradle también verifique la distribución que descarga.
 
-## Reglas
+## Seguridad
 
 - El PIN va solo al chip: nunca a logs, almacenamiento, portapapeles ni red.
-- Nada de material de firma en el repositorio (keystores, credenciales de Play);
+- El repositorio no incluye material de firma (keystores, credenciales de Play);
   el `.gitignore` los excluye.

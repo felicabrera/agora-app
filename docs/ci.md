@@ -42,9 +42,10 @@ CodeQL, Trivy, Scorecard y zizmor.
 `protect-release-tags` protege las etiquetas `v*`: no se pueden borrar, mover ni
 actualizar.
 
-## Al crear los proyectos
+## Convenciones de los proyectos
 
-- Xcode: si hay más de un esquema, fijar `IOS_SCHEME` en `ios-ci.yml`.
-- Gradle: agregar `distributionSha256Sum` en `gradle-wrapper.properties`.
-- Dependabot: sumar el bloque `swift` para `/ios` y `gradle` para `/android` en
-  el mismo pull request que crea el proyecto.
+- Xcode: con más de un esquema, `IOS_SCHEME` en `ios-ci.yml` indica cuál se
+  compila.
+- Gradle: `gradle-wrapper.properties` declara `distributionSha256Sum`.
+- Dependabot: cada plataforma con manifiesto tiene su bloque (`swift` para
+  `/ios`, `gradle` para `/android`).

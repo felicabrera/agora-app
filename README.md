@@ -31,14 +31,11 @@ La app forma parte de ÁGORA v1.0 Lite. La lectura de la cédula por NFC se vali
 con la prueba de concepto de
 [cedula-uy-auth-poc](https://github.com/felicabrera/cedula-uy-auth-poc).
 
-## Estado actual
+## Estado
 
-| Componente | Estado |
-|---|---|
-| `ios/` | Pendiente. Todavía no hay proyecto de Xcode (app y App Clip) |
-| `android/` | Pendiente. Todavía no hay proyecto de Gradle |
-| CI | Listo. Cada plataforma compila solo cuando cambian sus archivos |
-| Seguridad | CodeQL, zizmor, Trivy, OpenSSF Scorecard, revisión de dependencias y Dependabot |
+En desarrollo. Cada plataforma compila en CI cuando cambian sus archivos, y el
+repositorio se analiza con CodeQL, zizmor, Trivy, OpenSSF Scorecard, revisión de
+dependencias y Dependabot.
 
 ## Estructura
 
