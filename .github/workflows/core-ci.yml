@@ -1,0 +1,166 @@
+name: Core CI
+
+# Tests and analyses the Go core (core/) and builds it with gomobile into the
+# iOS xcframework and the Android AAR, whenever a pull request changes core/ (or
+# this workflow) and on every push to development and main. Nothing is signed
+# and no secret is needed.
+#
+# No `paths:` filter, for the same reason as iOS CI: the changes job decides
+# (.github/scripts/platform-changes.sh) and the core-ci job always reports one
+# conclusion. core-ci is the name to require as a status check.
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+env:
+  GOLANGCI_LINT_VERSION: v2.12.2
+  GOSEC_VERSION: v2.30.0
+  GOVULNCHECK_VERSION: v1.6.0
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.detect.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          # The whole history, so the pull request can be diffed against its base.
+          fetch-depth: 0
+
+      - name: Decide whether to build
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash .github/scripts/platform-changes.sh core .github/workflows/core-ci.yml .github/scripts/platform-changes.sh
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - name: Install the smart card headers
+        run: sudo apt-get update && sudo apt-get install -y libpcsclite-dev
+
+      - name: Vet
+        working-directory: core
+        run: go vet ./...
+
+      - name: Lint (golangci-lint)
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+          working-directory: core
+
+      - name: Test with race detector and coverage
+        working-directory: core
+        run: go test ./... -race -coverpkg=./... -coverprofile=coverage.out -covermode=atomic
+
+      - name: Coverage report
+        working-directory: core
+        run: go tool cover -func=coverage.out
+
+      - name: gosec (static security analysis)
+        working-directory: core
+        run: |
+          go install "github.com/securego/gosec/v2/cmd/gosec@${GOSEC_VERSION}"
+          "$(go env GOPATH)/bin/gosec" ./...
+
+      - name: govulncheck (known vulnerabilities in dependencies)
+        working-directory: core
+        run: |
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+          "$(go env GOPATH)/bin/govulncheck" ./...
+
+  xcframework:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - name: Build the iOS xcframework
+        working-directory: core
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+          PATH="$(go env GOPATH)/bin:$PATH"
+          gomobile bind -target=ios,iossimulator -o "$RUNNER_TEMP/Cedula.xcframework" ./cedula
+
+      - name: Test the tool against the simulated card on macOS
+        working-directory: core
+        run: go test ./...
+
+  aar:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - name: Build the Android AAR
+        working-directory: core
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+          PATH="$(go env GOPATH)/bin:$PATH"
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:?The Android NDK is not on this runner}"
+          export JAVA_HOME="${JAVA_HOME_17_X64:?Java 17 is not on this runner}"
+          gomobile bind -target=android -androidapi 24 -o "$RUNNER_TEMP/cedula.aar" ./cedula
+
+  core-ci:
+    needs: [changes, test, xcframework, aar]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TEST: ${{ needs.test.result }}
+          XCFRAMEWORK: ${{ needs.xcframework.result }}
+          AAR: ${{ needs.aar.result }}
+        run: |
+          echo "changes: $CHANGES, test: $TEST, xcframework: $XCFRAMEWORK, aar: $AAR"
+          [ "$CHANGES" = success ] || exit 1
+          for result in "$TEST" "$XCFRAMEWORK" "$AAR"; do
+            case "$result" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
