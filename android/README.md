@@ -1,8 +1,9 @@
 # ÁGORA para Android
 
-App de Android de ÁGORA, en Kotlin con Jetpack Compose. En desarrollo.
+App de Android de ÁGORA, en Kotlin con Jetpack Compose. En desarrollo: el
+proyecto de Gradle todavía no está en el repositorio.
 
-## Funcionalidad
+## Funcionalidad prevista
 
 - La app embebe la webapp de votación y lee la cédula de identidad por NFC con
   su PIN (`IsoDep`, solo el permiso `NFC`).
@@ -11,13 +12,14 @@ App de Android de ÁGORA, en Kotlin con Jetpack Compose. En desarrollo.
 
 ## Compilación
 
-El workflow `Android CI` corre cuando un pull request cambia algo en `android/`.
-Verifica que `gradle-wrapper.jar` sea el oficial de Gradle (compara su SHA-256
+El workflow `Android CI` compila cuando existe el proyecto (`android/gradlew`) y
+un pull request cambia algo en `android/`. Verifica que `gradle-wrapper.jar` sea el oficial de Gradle (compara su SHA-256
 con el publicado para esa versión) y corre `assembleDebug`, `testDebugUnitTest`
 y `lintDebug` con Java 17, sin firmar. Ver [docs/ci.md](../docs/ci.md).
 
-`gradle/wrapper/gradle-wrapper.properties` declara `distributionSha256Sum`, para
-que Gradle también verifique la distribución que descarga.
+El proyecto tiene que declarar `distributionSha256Sum` en
+`gradle/wrapper/gradle-wrapper.properties`, para que Gradle también verifique la
+distribución que descarga.
 
 ## Seguridad
 

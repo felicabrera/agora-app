@@ -1,8 +1,9 @@
 # ÁGORA para iOS
 
-App de iOS y App Clip de ÁGORA, en SwiftUI. En desarrollo.
+App de iOS y App Clip de ÁGORA, en SwiftUI. En desarrollo: el proyecto de Xcode
+todavía no está en el repositorio.
 
-## Funcionalidad
+## Funcionalidad prevista
 
 - La app embebe la webapp de votación y lee la cédula de identidad por NFC con
   su PIN (Core NFC, `NFCTagReaderSession`, tarjetas ISO 7816).
@@ -17,10 +18,10 @@ App de iOS y App Clip de ÁGORA, en SwiftUI. En desarrollo.
 ## Compilación
 
 El workflow `iOS CI` compila en un simulador, sin firmar
-(`CODE_SIGNING_ALLOWED=NO`), cuando un pull request cambia algo en `ios/`. Usa
-el proyecto (`.xcworkspace` o `.xcodeproj`) y su primer esquema; con más de un
-esquema, la variable `IOS_SCHEME` del workflow indica cuál. Ver
-[docs/ci.md](../docs/ci.md).
+(`CODE_SIGNING_ALLOWED=NO`), cuando existe el proyecto y un pull request cambia
+algo en `ios/`. Usa el proyecto (`.xcworkspace` o `.xcodeproj`) y su primer
+esquema; con más de un esquema, la variable `IOS_SCHEME` del workflow indica
+cuál. Ver [docs/ci.md](../docs/ci.md).
 
 ## Seguridad
 

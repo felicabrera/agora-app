@@ -46,6 +46,6 @@ actualizar.
 
 - Xcode: con más de un esquema, `IOS_SCHEME` en `ios-ci.yml` indica cuál se
   compila.
-- Gradle: `gradle-wrapper.properties` declara `distributionSha256Sum`.
-- Dependabot: cada plataforma con manifiesto tiene su bloque (`swift` para
+- Gradle: `gradle-wrapper.properties` tiene que declarar `distributionSha256Sum`.
+- Dependabot: cada plataforma con manifiesto necesita su bloque (`swift` para
   `/ios`, `gradle` para `/android`).

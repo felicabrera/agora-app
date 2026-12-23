@@ -8,8 +8,8 @@ name: Release
 # section of CHANGELOG.md as notes. VERSION 0.0.0 means nothing is released yet.
 # A promotion without a bump does nothing. development has no releases.
 #
-# Store builds (App Store, Google Play) are not published from here; each
-# platform uses its own workflow for that.
+# Store builds (App Store, Google Play) are not published from here. There is no
+# store publishing workflow yet; the platform CI workflows only build and test.
 on:
   push:
     branches: [main]
