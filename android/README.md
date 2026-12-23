@@ -2,8 +2,7 @@
 
 App de Android de ÁGORA, en Kotlin con Jetpack Compose.
 
-Todavía no hay proyecto de Gradle: se crea cuando esté paga la cuenta de Google
-Play.
+Todavía no hay proyecto de Gradle.
 
 ## Qué va acá
 

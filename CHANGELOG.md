@@ -19,8 +19,8 @@ request.
 - Repository scaffolding: `ios/` and `android/` placeholders, documentation in
   `docs/`, per-platform CI that builds only when its platform changes, security
   scanning (CodeQL, zizmor, Trivy, OpenSSF Scorecard, dependency review),
-  Dependabot, CodeRabbit and the push-triggered release workflow. Initial commit,
-  before pull requests existed.
+  Dependabot, CodeRabbit and the push-triggered release workflow (initial
+  commit).
 
 ### Changed
 

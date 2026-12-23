@@ -2,8 +2,8 @@
 
 App de iOS y App Clip de ÁGORA, en SwiftUI.
 
-Todavía no hay proyecto de Xcode: se crea cuando esté paga la cuenta de Apple
-Developer, que hace falta para la capacidad de lectura NFC.
+Todavía no hay proyecto de Xcode. La capacidad de lectura NFC requiere una
+cuenta del Apple Developer Program.
 
 ## Qué va acá
 
