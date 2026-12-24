@@ -19,14 +19,16 @@ request.
 - Repository scaffolding: `ios/` and `android/` placeholders, documentation in
   `docs/`, per-platform CI that builds only when its platform changes, security
   scanning (CodeQL, zizmor, Trivy, OpenSSF Scorecard, dependency review),
-  Dependabot, CodeRabbit and the push-triggered release workflow. Initial commit,
-  before pull requests existed.
+  Dependabot, CodeRabbit and the push-triggered release workflow (initial
+  commit).
 
 ### Changed
 
 - Dependabot moves the parts of `github/codeql-action` together in one pull
   request, and groups the minor and patch bumps of the other actions
   ([#4](https://github.com/felicabrera/agora-app/pull/4)).
+- Documentation, configuration comments and issue templates revised
+  ([#7](https://github.com/felicabrera/agora-app/pull/7)).
 
 ### Security
 

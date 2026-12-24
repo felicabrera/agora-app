@@ -27,19 +27,17 @@ como log público de transparencia.
 - Quien no puede usar NFC (cédula anterior, PIN olvidado o celular sin NFC) sigue
   por la web con la verificación de documento y selfie.
 
-La app forma parte de ÁGORA v1.0 Lite. La prueba de concepto de lectura por NFC
-se hace antes en [cedula-uy-auth-poc](https://github.com/felicabrera/cedula-uy-auth-poc).
-El alcance, las decisiones y su justificación están en el documento "App nativa
-con NFC y App Clip, propuesta de alcance para ÁGORA" de la carpeta del proyecto.
+La app forma parte de ÁGORA v1.0 Lite. La lectura de la cédula por NFC se valida
+con la prueba de concepto de
+[cedula-uy-auth-poc](https://github.com/felicabrera/cedula-uy-auth-poc).
 
-## Estado actual
+## Estado
 
-| Componente | Estado |
-|---|---|
-| `ios/` | Vacío. El proyecto de Xcode (app y App Clip) se crea cuando esté paga la cuenta de Apple |
-| `android/` | Vacío. El proyecto de Gradle se crea cuando esté paga la cuenta de Google Play |
-| CI | Listo. Cada plataforma compila solo cuando cambian sus archivos |
-| Seguridad | CodeQL, zizmor, Trivy, OpenSSF Scorecard, revisión de dependencias y Dependabot |
+En desarrollo: las apps de iOS y Android y la App Clip todavía no tienen su
+proyecto en el repositorio, así que lo descrito arriba es la funcionalidad
+prevista. La CI de cada plataforma compila cuando su proyecto existe, y el
+repositorio se analiza con CodeQL, zizmor, Trivy, OpenSSF Scorecard, revisión de
+dependencias y Dependabot.
 
 ## Estructura
 

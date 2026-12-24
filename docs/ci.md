@@ -28,40 +28,24 @@ Cada workflow de plataforma tiene tres jobs:
 3. `ios-ci` o `android-ci` siempre corre y falla si `changes` falló o si `build`
    no terminó bien. Ese es el check obligatorio.
 
-## Reglas de las ramas (configuradas el 22/12/2026)
+## Reglas de las ramas
 
-`protect-def-branches` protege `main` y `development`: sin borrado ni force
-push, historial lineal, solo squash, conversaciones resueltas y 2 aprobaciones
-obligatorias. Checks obligatorios (todos de GitHub Actions salvo `CodeQL`, que
-viene de code scanning): `ios-ci`, `android-ci`, `changelog`, `scripts`,
-`zizmor`, `dependency-review`, `Analyze (actions)`, `Analyze (swift)`,
-`Analyze (java-kotlin)`, `CodeQL`, `trivy-repo` y `trivy-repo-report`. La regla
-de code scanning bloquea cualquier alerta de CodeQL, Trivy, Scorecard y zizmor.
+`protect-def-branches` protege `main` y `development`: todo cambio entra por
+pull request con revisión, sin borrado ni force push, con historial lineal, solo
+squash y las conversaciones resueltas. Checks obligatorios (todos de GitHub
+Actions salvo `CodeQL`, que viene de code scanning): `ios-ci`, `android-ci`,
+`changelog`, `scripts`, `zizmor`, `dependency-review`, `Analyze (actions)`,
+`Analyze (swift)`, `Analyze (java-kotlin)`, `CodeQL`, `trivy-repo` y
+`trivy-repo-report`. La regla de code scanning bloquea cualquier alerta de
+CodeQL, Trivy, Scorecard y zizmor.
 
 `protect-release-tags` protege las etiquetas `v*`: no se pueden borrar, mover ni
 actualizar.
 
-### Cómo se mergea (decisión de Felipe Cabrera, 22/12/2026)
+## Convenciones de los proyectos
 
-- Los pull requests de Stefano Francolino y Lucía Vázquez se mergean solo con la
-  aprobación de Felipe Cabrera, la del otro integrante y la de CodeRabbit. Nunca
-  con bypass.
-- Los pull requests de Felipe Cabrera, las promociones de `development` a `main` y
-  los de Dependabot se mergean con el bypass del administrador del repositorio
-  (solo por pull request), y solo después de verificar que todos los checks
-  obligatorios terminaron en verde y que code scanning no tiene alertas abiertas
-  en el pull request. Con un check rojo o pendiente no se fuerza nunca.
-
-Justificación: las 2 aprobaciones quedan exigidas por GitHub y no solo por
-costumbre, así ningún cambio de otra persona entra sin que lo revisen dos. Felipe
-Cabrera escribe la app solo y no tiene quién le revise a tiempo, así que sus
-cambios pasan por los mismos checks y por code scanning, pero no esperan
-aprobaciones que nadie puede dar. El bypass es solo para administradores y solo
-por pull request, así que nadie puede pushear directo a las ramas protegidas.
-
-## Al crear los proyectos
-
-- Xcode: si hay más de un esquema, fijar `IOS_SCHEME` en `ios-ci.yml`.
-- Gradle: agregar `distributionSha256Sum` en `gradle-wrapper.properties`.
-- Dependabot: sumar el bloque `swift` para `/ios` y `gradle` para `/android` en
-  el mismo pull request que crea el proyecto.
+- Xcode: con más de un esquema, `IOS_SCHEME` en `ios-ci.yml` indica cuál se
+  compila.
+- Gradle: `gradle-wrapper.properties` tiene que declarar `distributionSha256Sum`.
+- Dependabot: cada plataforma con manifiesto necesita su bloque (`swift` para
+  `/ios`, `gradle` para `/android`).
