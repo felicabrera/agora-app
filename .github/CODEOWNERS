@@ -1,9 +1,6 @@
 # CODEOWNERS for the ÁGORA app
 #
-# Same owners as felicabrera/agora: the three team members, on equal terms
-# across the whole repository. If the `protect-def-branches` ruleset enables
-# `require_code_owner_review`, a PR author cannot approve their own PR, so
-# having all three as owners guarantees there are always two possible reviewers.
+# Same owners as felicabrera/agora, for the whole repository.
 #
 # The paths below do not restrict ownership. They mark where the impact of a
 # mistake is highest and review needs to be stricter.

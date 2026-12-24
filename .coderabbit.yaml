@@ -17,8 +17,8 @@ reviews:
     ignore_title_keywords:
       - "WIP"
       - "DO NOT MERGE"
-    # Do not re-run a full review on every push: the free plan allows about one
-    # review per hour. Request a re-review with `@coderabbitai review` when ready.
+    # Do not re-run a full review on every push. Request a re-review with
+    # `@coderabbitai review` when ready.
     auto_incremental_review: false
   path_instructions:
     - path: "ios/**"

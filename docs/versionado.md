@@ -13,7 +13,7 @@ Las mismas reglas que felicabrera/agora y felicabrera/faro, con versión propia.
   a `## [X.Y.Z] - AAAA-MM-DD`. El check `changelog` verifica que coincidan.
 - Al hacer push a `main`, el workflow Release crea la etiqueta `vX.Y.Z` y el
   Release de GitHub con las notas de esa versión. Una promoción sin subir la
-  versión no publica nada. Nadie corre workflows a mano.
+  versión no publica nada. No hace falta ejecutar ningún workflow a mano.
 - Las etiquetas `v*` están protegidas: no se pueden borrar ni mover.
 - La versión de la app en las tiendas (`MARKETING_VERSION` en iOS y
   `versionName` en Android) es la misma que `VERSION`.

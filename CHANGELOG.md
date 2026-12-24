@@ -19,8 +19,8 @@ request.
 - Repository scaffolding: `ios/` and `android/` placeholders, documentation in
   `docs/`, per-platform CI that builds only when its platform changes, security
   scanning (CodeQL, zizmor, Trivy, OpenSSF Scorecard, dependency review),
-  Dependabot, CodeRabbit and the push-triggered release workflow. Initial commit,
-  before pull requests existed.
+  Dependabot, CodeRabbit and the push-triggered release workflow (initial
+  commit).
 - Go core (`core/`) shared by the apps: opens the identity card over NFC (PACE)
   or in a contact reader, presents the PIN once and has the card sign an ÁGORA
   authentication challenge. Includes a desktop test tool with a simulated card,
@@ -32,6 +32,8 @@ request.
 - Dependabot moves the parts of `github/codeql-action` together in one pull
   request, and groups the minor and patch bumps of the other actions
   ([#4](https://github.com/felicabrera/agora-app/pull/4)).
+- Documentation, configuration comments and issue templates revised
+  ([#7](https://github.com/felicabrera/agora-app/pull/7)).
 
 ### Security
 
