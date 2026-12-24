@@ -35,9 +35,11 @@ con la prueba de concepto de
 
 En desarrollo: las apps de iOS y Android y la App Clip todavía no tienen su
 proyecto en el repositorio, así que lo descrito arriba es la funcionalidad
-prevista. La CI de cada plataforma compila cuando su proyecto existe, y el
-repositorio se analiza con CodeQL, zizmor, Trivy, OpenSSF Scorecard, revisión de
-dependencias y Dependabot.
+prevista. La CI de cada plataforma compila solo cuando su proyecto existe: en un
+pull request, además, únicamente si toca la carpeta de la plataforma, su workflow
+o el script que detecta los cambios; en un push a `development` o `main`, siempre.
+El repositorio se analiza con CodeQL, zizmor, Trivy, OpenSSF Scorecard, revisión
+de dependencias y Dependabot.
 
 ## Estructura
 

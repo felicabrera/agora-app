@@ -23,7 +23,8 @@ Cada workflow de plataforma tiene tres jobs:
 
 1. `changes` (Linux) corre `.github/scripts/platform-changes.sh`: compila si
    existe el proyecto y, en un pull request, si el diff toca la carpeta de la
-   plataforma o su workflow. En un push compila siempre que exista el proyecto.
+   plataforma, su workflow o el propio script. En un push compila siempre que
+   exista el proyecto.
 2. `build` corre solo si `changes` dijo que sí.
 3. `ios-ci` o `android-ci` siempre corre y falla si `changes` falló o si `build`
    no terminó bien. Ese es el check obligatorio.

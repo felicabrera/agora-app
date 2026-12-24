@@ -29,6 +29,7 @@ request.
   ([#4](https://github.com/felicabrera/agora-app/pull/4)).
 - Documentation, configuration comments and issue templates revised
   ([#7](https://github.com/felicabrera/agora-app/pull/7)).
+- The README and `docs/ci.md` state when a pull request builds a platform.
 
 ### Security
 
