@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for release-notes.sh and check-changelog.sh, run by the Repo checks
-# workflow. Each case writes a CHANGELOG and a VERSION to a temporary directory
+# Tests for release-notes.sh, check-changelog.sh and platform-changes.sh, run by
+# the Repo checks workflow. Each case writes a CHANGELOG and a VERSION to a temporary directory
 # and checks the exit status and, for the notes, the exact output.
 set -euo pipefail
 export LC_ALL=C
@@ -58,6 +58,43 @@ expect_notes "missing version" 0.3.0 "$released" ""
 expect_notes "prefix of another version" 0.1.0 $'## [Unreleased]\n\n## [0.1.0.1] - 2027-01-03\n\n- X.\n' ""
 expect_notes "empty section" 0.2.0 $'## [Unreleased]\n\n## [0.2.0] - 2027-01-10\n\n\n## [0.1.0] - 2027-01-03\n\n- A.\n' ""
 expect_notes "not semver" 0.2 "$released" ""
+
+# expect_build NAME WANT(true|false|error) SETUP_COMMAND
+# Runs platform-changes.sh for core in a new repository that holds core/go.mod
+# and core/a.go, after committing the change SETUP_COMMAND makes.
+expect_build() {
+  local name="$1" want="$2" repo got
+  repo="$(mktemp -d "$tmp/repo.XXXXXX")"
+  got="$(
+    cd "$repo" || exit 1
+    git init -q .
+    git config user.name test
+    git config user.email test@example.com
+    git config commit.gpgsign false
+    mkdir core docs
+    echo "module x" > core/go.mod
+    echo "package x" > core/a.go
+    git add -A && git commit -qm base
+    base="$(git rev-parse HEAD)"
+    eval "$3"
+    git add -A && git commit -qm change
+    if EVENT=pull_request BASE_SHA="$base" HEAD_SHA="$(git rev-parse HEAD)" GITHUB_OUTPUT="$repo.out" \
+      bash "$here/platform-changes.sh" core > /dev/null 2>&1; then
+      sed -n 's/^build=//p' "$repo.out"
+    else
+      echo error
+    fi
+  )"
+  if [ "$got" = "$want" ]; then pass "platform: $name"; else failed "platform: $name (got $got, want $want)"; fi
+}
+
+expect_build "change in core" true 'echo "// x" >> core/a.go'
+# shellcheck disable=SC2016 # expanded by expect_build
+expect_build "name git would quote" true 'echo "package x" > "core/$(printf "\303\241").go"'
+expect_build "change elsewhere" false 'echo x > docs/x.md'
+expect_build "file moved out of core" true 'git mv core/a.go docs/a.go'
+expect_build "whole module removed" false 'git rm -rq core'
+expect_build "go.mod removed, sources left" error 'git rm -q core/go.mod'
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures test(s) failed."

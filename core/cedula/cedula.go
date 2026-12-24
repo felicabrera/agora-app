@@ -4,7 +4,9 @@
 // by the desktop test tool.
 //
 // The caller gives it a Transport that reaches the card: Core NFC on iOS,
-// IsoDep on Android or a smart card reader on a computer.
+// IsoDep on Android or a smart card reader on a computer. The Transport must
+// be able to keep the card to itself, so that no other connection can use a
+// PIN try between the check of the counter and the PIN.
 //
 // The PIN goes to the chip and nowhere else. The package does not log or
 // store it, presents it at most once per session, never with fewer than two
@@ -21,6 +23,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/felicabrera/agora-app/core/internal/card"
 	"github.com/felicabrera/agora-app/core/internal/challenge"
@@ -37,8 +40,22 @@ const (
 	CodeSessionUsed = "session_used"  // open a new session
 )
 
+// signing serialises Sign across every session of the process, so that two
+// sessions on one card cannot both pass the try counter check before either
+// presents its PIN.
+var signing sync.Mutex
+
 // Transport reaches the card.
 type Transport interface {
+	// BeginExclusive takes exclusive use of the card until EndExclusive: no
+	// other connection or program may send it a command in between. It must
+	// fail if it cannot guarantee that, and then no PIN is sent. With PC/SC
+	// it is SCardBeginTransaction. On a phone the connected NFC tag session
+	// already owns the card, so it checks that the connection is still open,
+	// and the app keeps a single connection to the tag.
+	BeginExclusive() error
+	// EndExclusive gives the exclusive use back.
+	EndExclusive() error
 	// Transceive sends one command APDU and returns the response data
 	// followed by the two status bytes.
 	Transceive(command []byte) ([]byte, error)
@@ -47,8 +64,9 @@ type Transport interface {
 // Session is an open conversation with one card. It is not safe for
 // concurrent use.
 type Session struct {
-	ias  card.IAS
-	used bool
+	transport Transport
+	ias       card.IAS
+	used      bool
 }
 
 // Signature is what a verifier needs to authenticate the holder.
@@ -68,20 +86,20 @@ func OpenNFC(t Transport, documentNumber, birthDate, expiryDate string) (*Sessio
 	if err != nil {
 		return nil, coded(CodeCard, err)
 	}
-	return open(card.IAS{Ch: ch, Secured: true})
+	return open(t, card.IAS{Ch: ch, Secured: true})
 }
 
 // OpenContact opens the card in a contact reader, where no PACE channel is
 // used.
 func OpenContact(t Transport) (*Session, error) {
-	return open(card.IAS{Ch: card.Plain{T: t}})
+	return open(t, card.IAS{Ch: card.Plain{T: t}})
 }
 
-func open(ias card.IAS) (*Session, error) {
+func open(t Transport, ias card.IAS) (*Session, error) {
 	if err := ias.Select(); err != nil {
 		return nil, coded(CodeCard, err)
 	}
-	return &Session{ias: ias}, nil
+	return &Session{transport: t, ias: ias}, nil
 }
 
 // Certificate reads the holder certificate (DER). No PIN is needed.
@@ -106,7 +124,8 @@ func (s *Session) PINTriesLeft() (int, error) {
 //
 // Everything that can fail without the PIN is checked first: the challenge's
 // format, the certificate and the try counter. The PIN is then presented
-// once. A session signs at most once, whatever the outcome.
+// once. A session signs at most once, whatever the outcome. The card is held
+// exclusively from before the counter is read until the signature is made.
 //
 // Sign overwrites pin with zeros before returning. Through gomobile that only
 // reaches the caller's buffer when it can be written to (NSMutableData on
@@ -124,6 +143,13 @@ func (s *Session) Sign(pin []byte, message []byte) (*Signature, error) {
 	if !card.ValidPIN(pin) {
 		return nil, coded(CodePINFormat, errors.New("the PIN must have between 4 and 12 plain characters"))
 	}
+
+	signing.Lock()
+	defer signing.Unlock()
+	if berr := s.transport.BeginExclusive(); berr != nil {
+		return nil, coded(CodeCard, fmt.Errorf("could not take exclusive use of the card, so the PIN was not sent: %w", berr))
+	}
+	defer func() { _ = s.transport.EndExclusive() }()
 
 	der, err := s.ias.Certificate()
 	if err != nil {

@@ -45,6 +45,27 @@ type Card struct {
 	ShortOnly bool
 	// VerifyCount counts the PINs received, for tests.
 	VerifyCount int
+	// UnguardedVerifyCount counts the PINs received while the card was not
+	// held exclusively, for tests.
+	UnguardedVerifyCount int
+	// FileLimit, when set, ends the certificate file after that many bytes.
+	FileLimit int
+	// FileSizeExtra is added to the certificate file size the card reports.
+	FileSizeExtra int
+
+	exclusive bool
+}
+
+// BeginExclusive implements the exclusive use that a reader or phone gives.
+func (c *Card) BeginExclusive() error {
+	c.exclusive = true
+	return nil
+}
+
+// EndExclusive gives the exclusive use back.
+func (c *Card) EndExclusive() error {
+	c.exclusive = false
+	return nil
 }
 
 // New builds a simulated card in a contact reader.
@@ -216,7 +237,10 @@ func (c *Card) ias(p command) ([]byte, uint16, error) {
 			return nil, 0x6A82, nil
 		}
 		c.curFile = c.Leaf.Raw
-		n := len(c.curFile)
+		n := len(c.curFile) + c.FileSizeExtra
+		if c.FileLimit > 0 && c.FileLimit < len(c.curFile) {
+			c.curFile = c.curFile[:c.FileLimit]
+		}
 		return []byte{0x62, 0x04, 0x80, 0x02, byte(n >> 8), byte(n & 0xFF)}, 0x9000, nil // #nosec G115 -- the certificate is a few KB
 
 	case 0xB0:
@@ -253,6 +277,9 @@ func (c *Card) ias(p command) ([]byte, uint16, error) {
 			return nil, 0x6700, nil
 		}
 		c.VerifyCount++
+		if !c.exclusive {
+			c.UnguardedVerifyCount++
+		}
 		if string(bytes.TrimRight(p.data, "\x00")) == PIN {
 			c.triesLeft, c.verified = MaxTries, true
 			return nil, 0x9000, nil

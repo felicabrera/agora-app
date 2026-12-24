@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"io"
 	"strings"
 	"testing"
 )
@@ -14,7 +15,7 @@ func TestSimulatedRuns(t *testing.T) {
 		{"sign", "-simulate", "-nfc"},
 	} {
 		var out strings.Builder
-		if err := run(args, bufio.NewReader(strings.NewReader("1357\n")), &out); err != nil {
+		if err := run(args, bufio.NewReader(strings.NewReader("1357\n")), &out, nil); err != nil {
 			t.Fatalf("%v: %v\n%s", args, err, out.String())
 		}
 		if !strings.Contains(out.String(), "RESULT: PASS") {
@@ -25,9 +26,29 @@ func TestSimulatedRuns(t *testing.T) {
 
 func TestSimulatedWrongPIN(t *testing.T) {
 	var out strings.Builder
-	err := run([]string{"sign", "-simulate"}, bufio.NewReader(strings.NewReader("0000\n")), &out)
+	err := run([]string{"sign", "-simulate"}, bufio.NewReader(strings.NewReader("0000\n")), &out, nil)
 	if err == nil || !strings.HasPrefix(err.Error(), "wrong_pin: ") {
 		t.Fatalf("%v", err)
+	}
+}
+
+func TestReadPINSources(t *testing.T) {
+	typed := func() ([]byte, error) { return []byte("2468"), nil }
+	for _, tt := range []struct {
+		name      string
+		simulated bool
+		hidden    secretReader
+		want      string
+	}{
+		{"real card in a terminal", false, typed, "2468"},
+		{"simulated card in a terminal", true, typed, "2468"},
+		{"simulated card with piped input", true, nil, "1357"},
+		{"real card with piped input", false, nil, ""},
+	} {
+		got, err := readPIN(bufio.NewReader(strings.NewReader("1357\n")), io.Discard, tt.simulated, tt.hidden)
+		if string(got) != tt.want || (err == nil) != (tt.want != "") {
+			t.Errorf("%s: %q, %v", tt.name, got, err)
+		}
 	}
 }
 

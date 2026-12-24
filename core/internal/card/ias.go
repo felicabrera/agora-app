@@ -2,6 +2,7 @@ package card
 
 import (
 	"bytes"
+	"encoding/asn1"
 	"errors"
 	"fmt"
 
@@ -116,7 +117,21 @@ func (c IAS) Certificate() ([]byte, error) {
 			break
 		}
 	}
+	// A certificate cut short is never returned. Completeness is judged by
+	// the length the certificate declares for itself, because the file size
+	// a card reports may also count the file's structure.
+	if !wholeDER(out) {
+		return nil, fmt.Errorf("incomplete certificate: read %d of %d bytes", len(out), size)
+	}
 	return out, nil
+}
+
+// wholeDER reports whether b is exactly one DER sequence, neither cut short nor
+// followed by anything else.
+func wholeDER(b []byte) bool {
+	var v asn1.RawValue
+	rest, err := asn1.Unmarshal(b, &v)
+	return err == nil && len(rest) == 0 && v.Class == asn1.ClassUniversal && v.Tag == asn1.TagSequence && v.IsCompound
 }
 
 // fileSize finds the file size in an FCP or FCI template: tag 80 or 81 inside

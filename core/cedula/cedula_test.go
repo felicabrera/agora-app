@@ -11,6 +11,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,6 +25,10 @@ type recorder struct {
 	card     *simcard.Card
 	commands [][]byte
 }
+
+func (r *recorder) BeginExclusive() error { return r.card.BeginExclusive() }
+
+func (r *recorder) EndExclusive() error { return r.card.EndExclusive() }
 
 func (r *recorder) Transceive(c []byte) ([]byte, error) {
 	r.commands = append(r.commands, append([]byte(nil), c...))
@@ -121,8 +126,8 @@ func TestSign(t *testing.T) {
 			if !bytes.Equal(pin, make([]byte, len(pin))) {
 				t.Error("the PIN was not wiped")
 			}
-			if sim.VerifyCount != 1 {
-				t.Errorf("the card received %d PINs", sim.VerifyCount)
+			if sim.VerifyCount != 1 || sim.UnguardedVerifyCount != 0 {
+				t.Errorf("the card received %d PINs, %d without exclusive use", sim.VerifyCount, sim.UnguardedVerifyCount)
 			}
 			_, err = s.Sign([]byte(simcard.PIN), msg)
 			wantCode(t, err, cedula.CodeSessionUsed)
@@ -235,7 +240,103 @@ func TestOpenNFCWithWrongCardData(t *testing.T) {
 	}
 }
 
+// noLock is a transport that cannot keep the card to itself.
+type noLock struct{ *simcard.Card }
+
+func (noLock) BeginExclusive() error { return errors.New("another program holds the card") }
+
+func TestPINNotSentWithoutExclusiveUse(t *testing.T) {
+	sim, err := simcard.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := cedula.OpenContact(noLock{sim})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.Sign([]byte(simcard.PIN), testChallenge(t))
+	wantCode(t, err, cedula.CodeCard)
+	if sim.VerifyCount != 0 {
+		t.Fatal("the PIN was sent")
+	}
+}
+
+// Two sessions on one card must not both pass the counter check: with two
+// tries left, only one wrong PIN may reach the card.
+func TestSessionsCannotSpendTheLastTry(t *testing.T) {
+	sim, err := simcard.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sessions [2]*cedula.Session
+	for i := range sessions {
+		if sessions[i], err = cedula.OpenContact(sim); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sim.SetTriesLeft(2)
+	messages := [2][]byte{testChallenge(t), testChallenge(t)}
+
+	var errs [2]error
+	var wg sync.WaitGroup
+	for i := range sessions {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, errs[i] = sessions[i].Sign([]byte("0000"), messages[i])
+		}()
+	}
+	wg.Wait()
+
+	if sim.VerifyCount != 1 || sim.TriesLeft() != 1 {
+		t.Fatalf("%d PINs received, %d tries left: %v", sim.VerifyCount, sim.TriesLeft(), errs)
+	}
+}
+
+// A certificate is returned whole or not at all, whatever size the card says.
+func TestCertificateReadIsComplete(t *testing.T) {
+	for name, open := range map[string]func() (*simcard.Card, error){"contact": simcard.New, "nfc": simcard.NewNFC} {
+		t.Run(name, func(t *testing.T) {
+			sim, err := open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var s *cedula.Session
+			if name == "nfc" {
+				s, err = cedula.OpenNFC(sim, simcard.DocumentNumber, simcard.BirthDate, simcard.ExpiryDate)
+			} else {
+				s, err = cedula.OpenContact(sim)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			sim.FileLimit = 300
+			der, err := s.Certificate()
+			wantCode(t, err, cedula.CodeCard)
+			if der != nil || !strings.Contains(err.Error(), "incomplete certificate") {
+				t.Fatalf("%d bytes, %v", len(der), err)
+			}
+			_, err = s.Sign([]byte(simcard.PIN), testChallenge(t))
+			wantCode(t, err, cedula.CodeCard)
+			if sim.VerifyCount != 0 {
+				t.Fatal("the PIN was sent")
+			}
+
+			sim.FileLimit, sim.FileSizeExtra = 0, 7
+			der, err = s.Certificate()
+			if err != nil || !bytes.Equal(der, sim.Leaf.Raw) {
+				t.Fatalf("overstated size: %d bytes, %v", len(der), err)
+			}
+		})
+	}
+}
+
 type broken struct{}
+
+func (broken) BeginExclusive() error { return nil }
+
+func (broken) EndExclusive() error { return nil }
 
 func (broken) Transceive([]byte) ([]byte, error) { return nil, errors.New("card removed") }
 

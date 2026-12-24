@@ -46,7 +46,7 @@ type options struct {
 }
 
 func main() {
-	if err := run(os.Args[1:], bufio.NewReader(os.Stdin), os.Stdout); err != nil {
+	if err := run(os.Args[1:], bufio.NewReader(os.Stdin), os.Stdout, hiddenInput()); err != nil {
 		if errors.Is(err, errUsage) {
 			fmt.Fprint(os.Stderr, usage)
 			os.Exit(2)
@@ -58,7 +58,19 @@ func main() {
 
 var errUsage = errors.New("usage")
 
-func run(args []string, in *bufio.Reader, out io.Writer) error {
+// secretReader reads one line from the terminal without showing it.
+type secretReader func() ([]byte, error)
+
+// hiddenInput returns a secretReader, or nil when the input is not a terminal.
+func hiddenInput() secretReader {
+	fd := int(os.Stdin.Fd()) // #nosec G115 -- a file descriptor fits an int
+	if !term.IsTerminal(fd) {
+		return nil
+	}
+	return func() ([]byte, error) { return term.ReadPassword(fd) }
+}
+
+func run(args []string, in *bufio.Reader, out io.Writer, hidden secretReader) error {
 	if len(args) == 0 {
 		return errUsage
 	}
@@ -86,13 +98,13 @@ func run(args []string, in *bufio.Reader, out io.Writer) error {
 		if err := fs.Parse(args[1:]); err != nil || fs.NArg() > 0 {
 			return errUsage
 		}
-		return read(args[0] == "sign", o, in, out)
+		return read(args[0] == "sign", o, in, out, hidden)
 	default:
 		return errUsage
 	}
 }
 
-func read(sign bool, o options, in *bufio.Reader, out io.Writer) error {
+func read(sign bool, o options, in *bufio.Reader, out io.Writer, hidden secretReader) error {
 	session, closeCard, err := open(o, in, out)
 	if err != nil {
 		return err
@@ -127,7 +139,7 @@ func read(sign bool, o options, in *bufio.Reader, out io.Writer) error {
 		return err
 	}
 	say(out, "A wrong PIN uses one try, and with no tries left only DNIC can unblock the card.")
-	pin, err := readPIN(in, out, o.simulate)
+	pin, err := readPIN(in, out, o.simulate, hidden)
 	if err != nil {
 		return err
 	}
@@ -204,13 +216,12 @@ func prompt(in *bufio.Reader, out io.Writer, label string) (string, error) {
 
 // readPIN reads the PIN without showing it. A real card's PIN is only read
 // from a terminal, so that it cannot come from a command line, a pipe or a
-// file; the simulated card's may be piped, for tests.
-func readPIN(in *bufio.Reader, out io.Writer, simulated bool) ([]byte, error) {
+// file; the simulated card's may also come from in, for tests.
+func readPIN(in *bufio.Reader, out io.Writer, simulated bool, hidden secretReader) ([]byte, error) {
 	sayf(out, "%s", "PIN (not shown): ")
 	defer say(out, "")
-	fd := int(os.Stdin.Fd()) // #nosec G115 -- a file descriptor fits an int
-	if term.IsTerminal(fd) && in.Buffered() == 0 {
-		return term.ReadPassword(fd)
+	if hidden != nil && in.Buffered() == 0 {
+		return hidden()
 	}
 	if !simulated {
 		return nil, errors.New("the PIN of a real card is only read from a terminal: nothing was sent to the card")

@@ -98,6 +98,19 @@ func (r *reader) Transceive(command []byte) ([]byte, error) {
 	return r.card.Transmit(command)
 }
 
+// BeginExclusive implements cedula.Transport. The PC/SC transaction is taken
+// when the reader is opened and kept until it is closed, so there is nothing
+// more to take; without it the PIN is not sent.
+func (r *reader) BeginExclusive() error {
+	if r.card == nil {
+		return errors.New("the card is not locked for this program")
+	}
+	return nil
+}
+
+// EndExclusive implements cedula.Transport. The transaction ends in close.
+func (r *reader) EndExclusive() error { return nil }
+
 // close resets the card, so that a verified PIN does not outlive the program.
 func (r *reader) close() {
 	if r.card != nil {
