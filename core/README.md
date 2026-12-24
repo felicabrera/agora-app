@@ -29,7 +29,12 @@ compilado con gomobile; en una computadora se prueba con `cedula-test`.
   la firma, y dentro de un mismo proceso se firma de a una sesión por vez. Así
   otra conexión no puede gastar un intento en el medio. Si no se puede tomar en
   exclusiva, el PIN no se manda.
-- Por NFC viaja solo dentro del canal cifrado con el chip.
+- Si al terminar no se puede liberar la tarjeta, `Sign` devuelve ese error y no
+  la firma.
+- Por NFC viaja solo dentro del canal cifrado con el chip, y una respuesta sin
+  protección se rechaza: no se toma de ella el contador de intentos ni el
+  bloqueo. La única excepción es `6700` (longitud no admitida), con la que se
+  vuelve a pedir en partes más chicas.
 - No se escribe en disco ni en logs. La biblioteca de PACE registra los comandos
   cuando el log está en nivel debug, así que en ese caso el núcleo no manda el
   PIN.
@@ -118,7 +123,7 @@ Android:
 |---|---|
 | `Transceive` | Manda un comando a la tarjeta y devuelve la respuesta |
 | `BeginExclusive` | Garantiza que nadie más use la tarjeta. Con PC/SC es `SCardBeginTransaction`; en un celular, la sesión NFC conectada ya es dueña de la tarjeta, así que comprueba que siga abierta y la app mantiene una sola conexión |
-| `EndExclusive` | La libera |
+| `EndExclusive` | La libera. Si falla, `Sign` devuelve ese error |
 
 ## Desarrollo
 

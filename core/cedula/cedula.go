@@ -54,7 +54,8 @@ type Transport interface {
 	// already owns the card, so it checks that the connection is still open,
 	// and the app keeps a single connection to the tag.
 	BeginExclusive() error
-	// EndExclusive gives the exclusive use back.
+	// EndExclusive gives the exclusive use back. Sign returns its error, so
+	// that the app knows the connection was not handed back cleanly.
 	EndExclusive() error
 	// Transceive sends one command APDU and returns the response data
 	// followed by the two status bytes.
@@ -125,12 +126,14 @@ func (s *Session) PINTriesLeft() (int, error) {
 // Everything that can fail without the PIN is checked first: the challenge's
 // format, the certificate and the try counter. The PIN is then presented
 // once. A session signs at most once, whatever the outcome. The card is held
-// exclusively from before the counter is read until the signature is made.
+// exclusively from before the counter is read until the signature is made. If
+// it cannot be released afterwards, Sign returns that error and no signature:
+// close the connection and start a new session.
 //
 // Sign overwrites pin with zeros before returning. Through gomobile that only
 // reaches the caller's buffer when it can be written to (NSMutableData on
 // iOS); the caller must also clear any copy it holds.
-func (s *Session) Sign(pin []byte, message []byte) (*Signature, error) {
+func (s *Session) Sign(pin []byte, message []byte) (signature *Signature, retErr error) {
 	defer clear(pin)
 	if s.used {
 		return nil, coded(CodeSessionUsed, errors.New("this session already presented a PIN"))
@@ -149,8 +152,24 @@ func (s *Session) Sign(pin []byte, message []byte) (*Signature, error) {
 	if berr := s.transport.BeginExclusive(); berr != nil {
 		return nil, coded(CodeCard, fmt.Errorf("could not take exclusive use of the card, so the PIN was not sent: %w", berr))
 	}
-	defer func() { _ = s.transport.EndExclusive() }()
+	defer func() {
+		rerr := s.transport.EndExclusive()
+		switch {
+		case rerr == nil:
+		case retErr == nil:
+			signature, retErr = nil, coded(CodeCard, fmt.Errorf("the challenge was signed, but the card could not be released: %w", rerr))
+		default:
+			// The first error keeps its code at the start of the message.
+			retErr = fmt.Errorf("%w; the card could not be released either: %w", retErr, rerr)
+		}
+	}()
 
+	// Selected again under the lock: between Open and here something else may
+	// have used the card, and the counter and the PIN must go to this
+	// application.
+	if serr := s.ias.Select(); serr != nil {
+		return nil, coded(CodeCard, serr)
+	}
 	der, err := s.ias.Certificate()
 	if err != nil {
 		return nil, coded(CodeCard, err)

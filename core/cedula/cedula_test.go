@@ -332,6 +332,96 @@ func TestCertificateReadIsComplete(t *testing.T) {
 	}
 }
 
+// meddler answers a protected VERIFY itself, as something between the phone
+// and the chip could, with a status that carries no protection.
+type meddler struct {
+	*simcard.Card
+	withPIN bool // answer the VERIFY that carries the PIN, else the query
+	status  []byte
+}
+
+func (m meddler) Transceive(c []byte) ([]byte, error) {
+	// Protected commands keep their data in tag 87, after the header and Lc.
+	hasData := len(c) > 5 && c[5] == 0x87
+	if len(c) > 3 && c[0]&0x0C == 0x0C && c[1] == 0x20 && hasData == m.withPIN {
+		return m.status, nil
+	}
+	return m.Card.Transceive(c)
+}
+
+// Over NFC, nothing is believed about the PIN unless the chip protected it.
+func TestUnprotectedAnswersAreRejected(t *testing.T) {
+	for name, tc := range map[string]struct {
+		withPIN bool
+		status  []byte
+	}{
+		"try counter":           {false, []byte{0x63, 0xC2}},
+		"blocked at the query":  {false, []byte{0x69, 0x83}},
+		"success at the query":  {false, []byte{0x90, 0x00}},
+		"blocked after the PIN": {true, []byte{0x69, 0x83}},
+		"wrong after the PIN":   {true, []byte{0x63, 0xC2}},
+		"success after the PIN": {true, []byte{0x90, 0x00}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sim, err := simcard.NewNFC()
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := cedula.OpenNFC(meddler{sim, tc.withPIN, tc.status}, simcard.DocumentNumber, simcard.BirthDate, simcard.ExpiryDate)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tc.withPIN {
+				n, qerr := s.PINTriesLeft()
+				wantCode(t, qerr, cedula.CodeCard)
+				if n != 0 {
+					t.Errorf("%d tries reported from an unprotected answer", n)
+				}
+				// The channel is over, so the PIN stays with the phone.
+			}
+			got, err := s.Sign([]byte(simcard.PIN), testChallenge(t))
+			wantCode(t, err, cedula.CodeCard)
+			if got != nil || sim.VerifyCount != 0 {
+				t.Errorf("signature %v, %d PINs received", got != nil, sim.VerifyCount)
+			}
+			if tc.withPIN && !strings.Contains(err.Error(), "may have used a try") {
+				t.Errorf("the error does not warn about the try: %v", err)
+			}
+		})
+	}
+}
+
+// stuck is a transport that cannot give the card back.
+type stuck struct{ *simcard.Card }
+
+var errStuck = errors.New("the reader stopped answering")
+
+func (stuck) EndExclusive() error { return errStuck }
+
+func TestReleaseErrorIsReturned(t *testing.T) {
+	for name, pin := range map[string]string{"after signing": simcard.PIN, "after a wrong PIN": "0000"} {
+		t.Run(name, func(t *testing.T) {
+			sim, err := simcard.New()
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := cedula.OpenContact(stuck{sim})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := s.Sign([]byte(pin), testChallenge(t))
+			if got != nil || !errors.Is(err, errStuck) {
+				t.Fatalf("signature %v, error %v", got != nil, err)
+			}
+			code := cedula.CodeCard
+			if pin != simcard.PIN {
+				code = cedula.CodeWrongPIN
+			}
+			wantCode(t, err, code)
+		})
+	}
+}
+
 type broken struct{}
 
 func (broken) BeginExclusive() error { return nil }

@@ -75,6 +75,10 @@ type Secure struct {
 // protected.
 var ErrDebugLogging = errors.New("debug logging is enabled, so the PIN will not be sent")
 
+// ErrUnprotected is returned for an answer that secure messaging does not
+// vouch for: anything between the reader and the chip could have written it.
+var ErrUnprotected = errors.New("the card's answer is not protected, so it cannot be trusted: start a new session")
+
 var errBroken = errors.New("the secure channel to the card is no longer usable: start a new session")
 
 // insVerify is the instruction byte of VERIFY, the command that carries the PIN.
@@ -112,20 +116,22 @@ func (s *Secure) Send(c apdu.Command) (apdu.Response, error) {
 		s.broken = true
 		return apdu.Response{}, err
 	}
-	// An answer with no data carries no MAC. It is only ever an error report,
-	// so success is never accepted this way and the session ends here.
+	// An answer with no data carries no MAC, so its status is never taken for
+	// the card's: not a success, a try counter or a blocked PIN. The one
+	// exception is 6700 (wrong length), which a chip sends before it reads the
+	// protected command, and which only makes the caller ask for less.
 	if len(resp.Data) == 0 {
-		s.broken = true
-		if resp.OK() {
-			return apdu.Response{}, errors.New("the card reported success without protecting the answer")
-		}
-		// Let the library undo its counter so that a caller that retries an
-		// unprotected 6700 (wrong length) stays in step with the card.
 		if resp.SW == swWrongLength {
+			// Let the library undo its counter so that the retry stays in
+			// step with the card.
 			_, _ = s.SM.Decode([]byte{resp.SW1(), resp.SW2()})
-			s.broken = false
+			return resp, nil
 		}
-		return resp, nil
+		s.broken = true
+		if c.INS == insVerify && len(c.Data) > 0 {
+			return apdu.Response{}, fmt.Errorf("%w (%04X). The PIN may have used a try", ErrUnprotected, resp.SW)
+		}
+		return apdu.Response{}, fmt.Errorf("%w (%04X)", ErrUnprotected, resp.SW)
 	}
 	plain, err := s.SM.Decode(append(resp.Data, resp.SW1(), resp.SW2()))
 	if err != nil {

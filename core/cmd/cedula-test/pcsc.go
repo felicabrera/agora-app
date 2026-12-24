@@ -12,9 +12,10 @@ import (
 // reader is an open connection to a card in a PC/SC reader. It implements
 // cedula.Transport.
 type reader struct {
-	ctx  *scard.Context
-	card *scard.Card
-	name string
+	ctx    *scard.Context
+	card   *scard.Card
+	name   string
+	locked bool // a PC/SC transaction is open
 }
 
 func listReaders() ([]string, error) {
@@ -49,7 +50,7 @@ func pickReader(names []string, match string) (string, error) {
 	}
 }
 
-// openReader waits for a card and locks it for this program.
+// openReader waits for a card and connects to it.
 func openReader(match string, wait time.Duration) (*reader, error) {
 	names, err := listReaders()
 	if err != nil {
@@ -84,11 +85,6 @@ func openReader(match string, wait time.Duration) (*reader, error) {
 		r.close()
 		return nil, fmt.Errorf("could not connect to the card: %w", err)
 	}
-	if err := card.BeginTransaction(); err != nil {
-		_ = card.Disconnect(scard.LeaveCard)
-		r.close()
-		return nil, fmt.Errorf("could not lock the card: %w", err)
-	}
 	r.card = card
 	return r, nil
 }
@@ -98,23 +94,39 @@ func (r *reader) Transceive(command []byte) ([]byte, error) {
 	return r.card.Transmit(command)
 }
 
-// BeginExclusive implements cedula.Transport. The PC/SC transaction is taken
-// when the reader is opened and kept until it is closed, so there is nothing
-// more to take; without it the PIN is not sent.
+// BeginExclusive implements cedula.Transport with a PC/SC transaction. It is
+// taken only around signing: Windows resets a transaction left idle for more
+// than five seconds, such as while the PIN is being typed.
 func (r *reader) BeginExclusive() error {
 	if r.card == nil {
-		return errors.New("the card is not locked for this program")
+		return errors.New("there is no card to lock")
 	}
+	if err := r.card.BeginTransaction(); err != nil {
+		return fmt.Errorf("could not lock the card: %w", err)
+	}
+	r.locked = true
 	return nil
 }
 
-// EndExclusive implements cedula.Transport. The transaction ends in close.
-func (r *reader) EndExclusive() error { return nil }
+// EndExclusive implements cedula.Transport. It resets the card, so that a
+// verified PIN is gone before another program can use it.
+func (r *reader) EndExclusive() error {
+	if !r.locked {
+		return nil
+	}
+	if err := r.card.EndTransaction(scard.ResetCard); err != nil {
+		return fmt.Errorf("could not release the card: %w", err)
+	}
+	r.locked = false
+	return nil
+}
 
 // close resets the card, so that a verified PIN does not outlive the program.
 func (r *reader) close() {
 	if r.card != nil {
-		_ = r.card.EndTransaction(scard.ResetCard)
+		if r.locked {
+			_ = r.card.EndTransaction(scard.ResetCard)
+		}
 		_ = r.card.Disconnect(scard.ResetCard)
 	}
 	_ = r.ctx.Release()
