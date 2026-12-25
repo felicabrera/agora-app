@@ -45,6 +45,7 @@ de dependencias y Dependabot.
 
 ```
 .
+├── core/           Núcleo en Go: lectura de la cédula, PIN y firma (gomobile)
 ├── ios/            App de iOS y App Clip (SwiftUI)
 ├── android/        App de Android (Kotlin, Jetpack Compose)
 ├── docs/           Documentación común: arquitectura, CI, versionado

@@ -21,6 +21,11 @@ request.
   scanning (CodeQL, zizmor, Trivy, OpenSSF Scorecard, dependency review),
   Dependabot, CodeRabbit and the push-triggered release workflow (initial
   commit).
+- Go core (`core/`) shared by the apps: opens the identity card over NFC (PACE)
+  or in a contact reader, presents the PIN once and has the card sign an ÁGORA
+  authentication challenge. Includes a desktop test tool with a simulated card,
+  and CI that builds the iOS xcframework and the Android AAR
+  ([#11](https://github.com/felicabrera/agora-app/pull/11)).
 
 ### Changed
 
@@ -29,6 +34,12 @@ request.
   ([#4](https://github.com/felicabrera/agora-app/pull/4)).
 - Documentation, configuration comments and issue templates revised
   ([#7](https://github.com/felicabrera/agora-app/pull/7)).
+- The Scorecard workflow also runs on Dependabot pull requests, so the code
+  scanning rule finds its result
+  ([#13](https://github.com/felicabrera/agora-app/pull/13)).
+- The Trivy and zizmor workflows also upload their results on Dependabot pull
+  requests, so the code scanning rule finds them
+  ([#14](https://github.com/felicabrera/agora-app/pull/14)).
 - The README and `docs/ci.md` state when a pull request builds a platform
   ([#10](https://github.com/felicabrera/agora-app/pull/10)).
 

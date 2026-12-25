@@ -6,8 +6,8 @@ name: Dependency Review
 #
 # No `paths:` filter, and the job always reports a conclusion, so it is safe to
 # require as a status check. It detects whether any dependency manifest exists
-# (Swift Package Manager or Gradle). Until the app projects land there is
-# nothing to diff, and the job reports success without calling the API.
+# (Go modules, Swift Package Manager or Gradle). With none there is nothing to
+# diff, and the job reports success without calling the API.
 on:
   pull_request:
     branches: [development, main]
@@ -26,7 +26,7 @@ jobs:
       - name: Detect dependency manifests
         id: detect
         run: |
-          manifest="$(find ios android \( -name 'Package.swift' -o -name 'Package.resolved' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'libs.versions.toml' -o -name 'gradle.lockfile' \) -not -path '*/build/*' -print -quit 2> /dev/null || true)"
+          manifest="$(find core ios android \( -name 'go.mod' -o -name 'Package.swift' -o -name 'Package.resolved' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'libs.versions.toml' -o -name 'gradle.lockfile' \) -not -path '*/build/*' -print -quit 2> /dev/null || true)"
           if [ -n "$manifest" ]; then
             echo "has_deps=true" >> "$GITHUB_OUTPUT"
           else
@@ -39,4 +39,4 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
-          # No licence policy: there are no third-party dependencies yet.
+          # No licence policy is set.
