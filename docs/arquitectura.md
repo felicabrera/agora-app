@@ -23,9 +23,9 @@ la web no puede hacer: leer la cédula por NFC y verificar su PIN en el chip.
 - La papeleta, el cifrado y las pruebas corren en la webapp, con el mismo
   `crypto/` de felicabrera/agora compilado a WebAssembly. Hay una sola
   implementación del cifrado.
-- La capa de cédula es la misma en las dos plataformas. El diseño previsto es
-  Go (gmrtd para PACE más los comandos IAS de cedula-uy-auth-poc), compilado con
-  gomobile.
+- La capa de cédula es la misma en las dos plataformas: el módulo en Go de
+  [`core/`](../core/README.md) (gmrtd para PACE más los comandos IAS de
+  cedula-uy-auth-poc), compilado con gomobile.
 - iOS suma una App Clip, target del mismo proyecto de Xcode.
 - Quien no puede usar NFC vota por la web con la verificación de documento y
   selfie.

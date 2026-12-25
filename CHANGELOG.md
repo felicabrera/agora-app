@@ -21,6 +21,11 @@ request.
   scanning (CodeQL, zizmor, Trivy, OpenSSF Scorecard, dependency review),
   Dependabot, CodeRabbit and the push-triggered release workflow (initial
   commit).
+- Go core (`core/`) shared by the apps: opens the identity card over NFC (PACE)
+  or in a contact reader, presents the PIN once and has the card sign an ÁGORA
+  authentication challenge. Includes a desktop test tool with a simulated card,
+  and CI that builds the iOS xcframework and the Android AAR
+  ([#11](https://github.com/felicabrera/agora-app/pull/11)).
 
 ### Changed
 
