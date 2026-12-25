@@ -38,7 +38,7 @@ captures/
 *.dex
 android/**/build/
 
-# Go core compiled with gomobile, if it lands here
+# Go core compiled with gomobile
 *.xcframework
 *.aar
 

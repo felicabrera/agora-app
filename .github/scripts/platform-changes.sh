@@ -12,12 +12,12 @@
 # workflow would leave the check missing on pull requests that do not touch the
 # platform, and the pull request could never merge.
 #
-# Usage: platform-changes.sh ios|android [EXTRA_PATH...]
+# Usage: platform-changes.sh ios|android|core [EXTRA_PATH...]
 # Environment: EVENT, and on pull requests BASE_SHA and HEAD_SHA.
 set -euo pipefail
 export LC_ALL=C
 
-platform="${1:?usage: platform-changes.sh ios|android [EXTRA_PATH...]}"
+platform="${1:?usage: platform-changes.sh ios|android|core [EXTRA_PATH...]}"
 shift
 output="${GITHUB_OUTPUT:-/dev/stdout}"
 
@@ -25,6 +25,17 @@ case "$platform" in
   ios)
     # An .xcworkspace inside an .xcodeproj is Xcode's own and does not count.
     project="$(find ios \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) -not -path '*/*.xcodeproj/*' -print -quit 2> /dev/null || true)"
+    ;;
+  core)
+    project=""
+    # No Go sources at all means the module was retired. Sources without their
+    # go.mod are an incomplete change, which must not pass as "nothing to build".
+    if [ -f core/go.mod ]; then
+      project=core/go.mod
+    elif [ -n "$(find core -name '*.go' -print -quit 2> /dev/null || true)" ]; then
+      echo "::error::core/ has Go sources but no go.mod. Restore it, or remove the whole module."
+      exit 1
+    fi
     ;;
   android)
     project=""
@@ -54,15 +65,19 @@ for sha in "${BASE_SHA:-}" "${HEAD_SHA:-}"; do
   fi
 done
 
-changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+# NUL separated, so that names git would quote (accents, spaces) still match,
+# and without rename detection, so that a file moved out of the folder counts.
+changed="$(mktemp)"
+trap 'rm -f "$changed"' EXIT
+git diff --name-only --no-renames -z "$BASE_SHA...$HEAD_SHA" > "$changed"
 build=false
-while IFS= read -r path; do
+while IFS= read -r -d '' path; do
   [ -n "$path" ] || continue
   if [[ $path == "$platform"/* ]]; then build=true; break; fi
   for extra in "$@"; do
     if [ "$path" = "$extra" ]; then build=true; break 2; fi
   done
-done <<< "$changed"
+done < "$changed"
 
 if [ "$build" = false ]; then
   echo "::notice::This pull request does not change $platform/; the job reports success without building."

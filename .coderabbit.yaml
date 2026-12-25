@@ -17,8 +17,8 @@ reviews:
     ignore_title_keywords:
       - "WIP"
       - "DO NOT MERGE"
-    # Do not re-run a full review on every push: the free plan allows about one
-    # review per hour. Request a re-review with `@coderabbitai review` when ready.
+    # Do not re-run a full review on every push. Request a re-review with
+    # `@coderabbitai review` when ready.
     auto_incremental_review: false
   path_instructions:
     - path: "ios/**"
@@ -45,6 +45,16 @@ reviews:
         WebView with file access, universal access from file URLs or
         addJavascriptInterface exposed to untrusted origins, exported components
         that do not need to be exported, and cleartext traffic.
+    - path: "core/**"
+      instructions: >
+        Go core that reads the Uruguayan identity card (PACE with gmrtd over NFC,
+        plain ISO 7816 in a contact reader) and has it sign an ÁGORA challenge
+        after the PIN, bound into the apps with gomobile. Flag any path where the
+        PIN is logged, stored, returned in an error or sent outside secure
+        messaging over NFC, a PIN attempt without reading the remaining tries or
+        with fewer than two left, any automatic retry of VERIFY, signing bytes
+        that were not checked to be an ÁGORA challenge, and unprotected card
+        answers accepted as success after PACE.
     - path: ".github/**"
       instructions: >
         CI/CD and governance configuration. Flag workflow permissions broader

@@ -1,10 +1,10 @@
 name: CodeQL
 
-# CodeQL code scanning for the workflows (actions), the iOS app (swift) and the
-# Android app (java-kotlin).
+# CodeQL code scanning for the workflows (actions), the Go core (go), the iOS app
+# (swift) and the Android app (java-kotlin).
 #
-# Every language job always runs and always reports a conclusion, so all three
-# are safe to require as status checks. Swift and Kotlin are only analysed once
+# Every language job always runs and always reports a conclusion, so each is
+# safe to require as status checks. Swift and Kotlin are only analysed once
 # their code exists: until then the job reports success without analysing,
 # because CodeQL fails on a language with no source. Swift runs on macOS, which
 # its build needs; the others run on Linux.
@@ -36,6 +36,8 @@ jobs:
         include:
           - language: actions
             build-mode: none
+          - language: go
+            build-mode: manual
           - language: swift
             build-mode: autobuild
           - language: java-kotlin
@@ -53,6 +55,7 @@ jobs:
         run: |
           case "$LANGUAGE" in
             actions) found=.github/workflows ;;
+            go) found="$(find core -name '*.go' -print -quit 2> /dev/null || true)" ;;
             swift) found="$(find ios -name '*.swift' -print -quit 2> /dev/null || true)" ;;
             java-kotlin) found="$(find android \( -name '*.kt' -o -name '*.kts' -o -name '*.java' \) -print -quit 2> /dev/null || true)" ;;
             *) echo "::error::Unknown language $LANGUAGE"; exit 1 ;;
@@ -68,15 +71,29 @@ jobs:
         if: steps.detect.outputs.has_code == 'true' && matrix.language == 'java-kotlin'
         run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
 
+      - name: Go toolchain
+        if: steps.detect.outputs.has_code == 'true' && matrix.language == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
       - name: Initialize CodeQL
         if: steps.detect.outputs.has_code == 'true'
-        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
+      - name: Build the Go core
+        if: steps.detect.outputs.has_code == 'true' && matrix.language == 'go'
+        working-directory: core
+        run: |
+          sudo apt-get update && sudo apt-get install -y libpcsclite-dev
+          go build ./...
+
       - name: Perform CodeQL Analysis
         if: steps.detect.outputs.has_code == 'true'
-        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: "/language:${{ matrix.language }}"
