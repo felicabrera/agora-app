@@ -1,7 +1,7 @@
 # golangci-lint v2 configuration.
 #
 # The version key is mandatory in v2 and selects the config schema, not the
-# binary. The binary version is pinned in .github/workflows/go-ci.yml; the two
+# binary. The binary version is pinned in .github/workflows/core-ci.yml; the two
 # must stay compatible, so bump them together.
 #
 # The linter set is deliberately stricter than the default. This repository
