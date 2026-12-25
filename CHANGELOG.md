@@ -43,6 +43,13 @@ request.
 - The README and `docs/ci.md` state when a pull request builds a platform
   ([#10](https://github.com/felicabrera/agora-app/pull/10)).
 
+### Fixed
+
+- Go core: the log tests also look for the PIN as plain text, and a card that
+  reports a file size larger than the real one no longer makes the core discard
+  a certificate that arrived complete
+  ([#15](https://github.com/felicabrera/agora-app/pull/15)).
+
 ### Security
 
 - CodeQL Action updated to 4.39.7 by Dependabot, which fixes GHSA-r4rr-x8p7-qv2x:
