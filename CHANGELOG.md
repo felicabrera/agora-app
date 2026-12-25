@@ -37,6 +37,9 @@ request.
 - The Scorecard workflow also runs on Dependabot pull requests, so the code
   scanning rule finds its result
   ([#13](https://github.com/felicabrera/agora-app/pull/13)).
+- The Trivy and zizmor workflows also upload their results on Dependabot pull
+  requests, so the code scanning rule finds them
+  ([#14](https://github.com/felicabrera/agora-app/pull/14)).
 
 ### Security
 
