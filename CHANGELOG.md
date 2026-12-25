@@ -40,6 +40,8 @@ request.
 - The Trivy and zizmor workflows also upload their results on Dependabot pull
   requests, so the code scanning rule finds them
   ([#14](https://github.com/felicabrera/agora-app/pull/14)).
+- The README and `docs/ci.md` state when a pull request builds a platform
+  ([#10](https://github.com/felicabrera/agora-app/pull/10)).
 
 ### Security
 
