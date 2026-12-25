@@ -34,6 +34,9 @@ request.
   ([#4](https://github.com/felicabrera/agora-app/pull/4)).
 - Documentation, configuration comments and issue templates revised
   ([#7](https://github.com/felicabrera/agora-app/pull/7)).
+- The Scorecard workflow also runs on Dependabot pull requests, so the code
+  scanning rule finds its result
+  ([#13](https://github.com/felicabrera/agora-app/pull/13)).
 
 ### Security
 
