@@ -113,7 +113,10 @@ func (c IAS) Certificate() ([]byte, error) {
 		}
 		out = append(out, r.Data...)
 		off += len(r.Data)
-		if r.SW == endOfFile {
+		// Stop as soon as the certificate is whole: a card that reports a
+		// size larger than the real one would answer the next read with an
+		// error, and that must not discard a certificate that arrived complete.
+		if wholeDER(out) || r.SW == endOfFile {
 			break
 		}
 	}

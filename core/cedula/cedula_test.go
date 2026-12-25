@@ -193,9 +193,24 @@ func captureLogs(t *testing.T, level slog.Level) *bytes.Buffer {
 	t.Helper()
 	var buf bytes.Buffer
 	prev := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: level})))
+	// The time is left out so that the digits of a timestamp cannot look like
+	// the PIN to logLeaksPIN.
+	dropTime := func(_ []string, a slog.Attr) slog.Attr {
+		if a.Key == slog.TimeKey {
+			return slog.Attr{}
+		}
+		return a
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: level, ReplaceAttr: dropTime})))
 	t.Cleanup(func() { slog.SetDefault(prev) })
 	return &buf
+}
+
+// logLeaksPIN reports whether the log holds the PIN as text, with or without the
+// zero padding it has in the VERIFY block, or in hexadecimal.
+func logLeaksPIN(text string) bool {
+	return strings.Contains(text, simcard.PIN) ||
+		strings.Contains(strings.ToLower(text), hex.EncodeToString([]byte(simcard.PIN)))
 }
 
 func TestPINNeverLogged(t *testing.T) {
@@ -204,11 +219,8 @@ func TestPINNeverLogged(t *testing.T) {
 	if _, err := s.Sign([]byte(simcard.PIN), testChallenge(t)); err != nil {
 		t.Fatal(err)
 	}
-	text := logs.String()
-	for _, leak := range []string{simcard.PIN + "\x00", hex.EncodeToString([]byte(simcard.PIN))} {
-		if strings.Contains(strings.ToLower(text), leak) {
-			t.Fatalf("PIN in the log: %s", text)
-		}
+	if text := logs.String(); logLeaksPIN(text) {
+		t.Fatalf("PIN in the log: %s", text)
 	}
 }
 
@@ -220,7 +232,7 @@ func TestPINNotSentWhileDebugLogging(t *testing.T) {
 	if sim.VerifyCount != 0 {
 		t.Fatal("the PIN was sent")
 	}
-	if strings.Contains(logs.String(), hex.EncodeToString([]byte(simcard.PIN))) {
+	if logLeaksPIN(logs.String()) {
 		t.Fatal("PIN in the log")
 	}
 	if !slog.Default().Enabled(context.Background(), slog.LevelDebug) {
